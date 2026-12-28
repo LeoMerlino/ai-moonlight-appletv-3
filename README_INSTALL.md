@@ -1,0 +1,42 @@
+# Moonlight for Apple TV 3 — test release
+
+This is a **jailbreak-only test build**, not an App Store app. It targets Apple TV 3,2 (`J33iAP`) on Apple TV software/iOS 8.4.4 (12H1006). Other Apple TV models and firmware versions are untested.
+
+## Install a published release
+
+On a Mac or Linux host with `curl`, `ssh`, `scp`, and `tar`:
+
+```sh
+curl -fLO https://raw.githubusercontent.com/LeoMerlino/ai-moonlight-appletv-3/main/install.sh
+chmod +x install.sh
+./install.sh root@APPLE_TV_IP
+```
+
+If you already have an SSH alias named `tv`, use `./install.sh tv`. The script downloads the latest release package and installs both the `.frappliance` and the BLE scanning fix.
+
+### Requirements and effects
+
+- The Apple TV must be jailbroken, reachable over SSH as `root`, and have MobileSubstrate installed. The target must have `/Applications/AppleTV.app/Appliances` and `/Library/MobileSubstrate/DynamicLibraries`.
+- Exit Moonlight before installing/upgrading. The installer replaces `/Applications/MoonlightTest.frappliance`, creates its AppleTV appliance symlink, and installs `atvblefix.dylib` plus its filter plist under `/Library/MobileSubstrate/DynamicLibraries`.
+- Reboot the Apple TV after installation so BTServer loads the BLE scanning fix, then open Moonlight from the Apple TV menu.
+- The app stores its host, client identity, and pinned server certificate in `/var/mobile/Media/moonlight/`. Pair it with a compatible GameStream/Sunshine host from the UI.
+
+The installer does not jailbreak the device, change its firmware, configure SSH, or reboot automatically. Review `install.sh` before running it: it writes to `/Applications` and `/Library` on the Apple TV.
+
+## Build a release package yourself
+
+The build host needs the project's ARMv7 iOS toolchain, patched iOS 9.3 SDK, `ldid`, and the vendored dependency artifacts. In particular, the Makefile expects the Theos toolchain and SDK under `~/theos`.
+
+```sh
+git clone --recurse-submodules https://github.com/LeoMerlino/ai-moonlight-appletv-3.git
+cd ai-moonlight-appletv-3
+make release
+```
+
+This creates `build/release/moonlight-appletv3.tar.gz`. Set `RELEASE_VERSION=x.y.z` to change the embedded version string. `make deploy` is the developer shortcut for the configured SSH alias `tv`; use `install.sh` for a basic external install.
+
+## Known limitations
+
+- This is an Apple TV 3 / iOS 8 backport and uses private BackRow, Bluetooth, and IOKit APIs.
+- Mouse and keyboard input are supported through the Apple TV HID system. Bluetooth gamepad pairing works, but gamepad input is not implemented.
+- A compatible jailbreak and MobileSubstrate are required; installing the app does not install or configure those prerequisites.

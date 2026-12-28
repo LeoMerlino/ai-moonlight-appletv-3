@@ -58,4 +58,6 @@
 // Currently bonded (paired) classic devices, as dicts (may be nil if
 // the framework is not attached yet).
 - (NSArray *)pairedDevicesInfo;
+// Remove the saved bond for a classic device.
+- (BOOL)unpairDeviceWithAddress:(NSString *)address;
 @end

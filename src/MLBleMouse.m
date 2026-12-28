@@ -13,6 +13,7 @@
 - (void)pairPeer:(id)peer;
 - (BOOL)isPeerPaired:(id)peer;
 - (void)respondToPairingRequest:(id)peer type:(int)type accept:(BOOL)accept data:(id)data;
+- (void)unpairPeer:(id)peer;
 @end
 
 @interface CBCentralManager (MLPrivatePairing)
@@ -489,6 +490,42 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
     ml_log(@"ble: connecting to %@ id=%@ name='%@'", _targetName, _targetID,
            [_target name] ?: @"");
     [_central connectPeripheral:_target options:nil];
+}
+
+- (BOOL)forgetDeviceWithIdentifier:(NSString *)identifier {
+    if (!_pairingMode || !identifier.length) return NO;
+    NSMutableDictionary *dev = [_devices objectForKey:identifier];
+    if (!dev || ![dev[@"paired"] boolValue]) {
+        [self notifyStatus:@"This device is not paired." kind:MLBleStatusError];
+        return NO;
+    }
+
+    NSString *name = dev[@"name"] ?: @"device";
+    BOOL requested = NO;
+    if ([identifier hasPrefix:@"classic:"]) {
+        NSString *address = dev[@"address"];
+        requested = [[MLClassicBt shared] unpairDeviceWithAddress:address];
+    } else {
+        id peer = dev[@"peripheral"];
+        if (peer && [_pairingAgent respondsToSelector:@selector(unpairPeer:)]) {
+            [_pairingAgent unpairPeer:peer];
+            requested = YES;
+            ml_log(@"ble: requested unpair for %@", identifier);
+        }
+    }
+
+    if (!requested) {
+        ml_log(@"bt: forget request failed for %@", identifier);
+        [self notifyStatus:[NSString stringWithFormat:@"Could not forget %@.", name]
+                       kind:MLBleStatusError];
+        return NO;
+    }
+
+    dev[@"paired"] = @NO;
+    [self schedulePublishDevices];
+    [self notifyStatus:[NSString stringWithFormat:@"Forgot %@.", name]
+                   kind:MLBleStatusInfo];
+    return YES;
 }
 
 - (void)pairingTimeout:(NSTimer *)timer {

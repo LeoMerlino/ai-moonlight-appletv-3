@@ -368,4 +368,20 @@ static id ml_extract_device(NSNotification *n) {
     return out;
 }
 
+- (BOOL)unpairDeviceWithAddress:(NSString *)address {
+    if (![self attach] || !address.length) return NO;
+    id dev = [self deviceForAddress:address];
+    if (!dev) {
+        [self pairedDevicesInfo];
+        dev = [self deviceForAddress:address];
+    }
+    if (!dev) {
+        ml_log(@"bt: cannot forget %@: no cached BluetoothDevice", address);
+        return NO;
+    }
+    [_manager performSelector:@selector(unpairDevice:) withObject:dev];
+    ml_log(@"bt: requested unpair for %@", address);
+    return YES;
+}
+
 @end

@@ -185,26 +185,22 @@ same remote-action pipeline as the physical remote.
   which enables LE scanning on iOS 8.4. It logs to
   `/var/mobile/Media/blefix.log` and must stay installed on the TV for the
   app's `CBCentralManager` scan to receive advertisements.
-- **In-app mouse pairing UI**: main grid now has a `Pair Mouse` tile (always
-  available alongside `Change Host` and `Settings`). Selecting it opens
-  `PAIR BLUETOOTH MOUSE`: Up/Down selects a discovered mouse, Select connects
-  and pairs, Play rescans, Menu returns. It lists named or HID-service
-  (`1812`) BLE peripherals with `Paired` / `HID` / RSSI details; attempting
-  to pair an already-paired mouse reconnects/checks it and reports already
-  paired. Background scanning is off when the overlay is closed; previously
-  bonded mice are reconnected by the system `BTLEServer` without the app.
-- **Classic Bluetooth pairing (in progress, not yet hardware-verified)**:
-  `MLClassicBt` loads the private `BluetoothManager` at runtime and routes BR/EDR
-  discovery, pairing, SSP confirmation, and PIN submission into the same overlay.
-  Recent TV logs show the Basilisk was discovered while advertising, then did not
-  reappear on rescan; the connected-HID seeding query has been changed to request
-  service `1812`. Classic scan calls now pass their C boolean/uint arguments with
-  the correct ABI rather than passing `NSNumber` object pointers. The TV has not
-  yet received this latest host build. The Apple mouse was discovered, but
-  selection timed out because the classic row did not carry its Bluetooth
-  address into the pairing request; that row-data bug is now fixed. Still needs
-  a retry with the mouse deliberately in pairing mode. Avoid the legacy `pair`
-  dev command (it means Select and can launch the selected streaming app).
+- **In-app Bluetooth device UI**: the main grid has a `Pair Mouse` tile that opens
+  the Bluetooth device overlay. Up/Down selects a row, Select pairs/connects,
+  Play rescans, Menu returns, and Left twice (within five seconds) confirms Forget.
+  The list includes named/classic HID devices, BLE HID devices, bonded BLE devices
+  that are currently connected, and paired classic devices.
+- **BLE mouse pairing**: the Razer Basilisk X HyperSpeed is bonded and its mouse
+  movement/clicks/scroll reach the stream through the system HID path. The connected
+  HID seeding query requests service `1812`, so the bonded Basilisk remains listed
+  after it stops advertising. Background scanning is off when the overlay closes.
+- **Classic Bluetooth pairing**: `MLClassicBt` loads the private `BluetoothManager`
+  at runtime and handles BR/EDR discovery, pairing, SSP confirmation, and PIN
+  submission. The Keychron K5 Pro and an older Apple mouse (`karentowns’s mouse`)
+  appear in the list; the Apple mouse successfully paired after fixing its row to
+  retain the device Bluetooth address. The latest Forget UI/runtime changes have
+  not yet been deployed/tested on the TV. Avoid the legacy `pair` dev command: it
+  means Select and can launch the selected streaming app.
 - **Remote streaming input / exit**: while streaming, all Apple TV remote
   actions are consumed and ignored except **hold Menu for 3 seconds**, which
   disconnects cleanly. Physical remote Menu presses arrive as action 1 and/or

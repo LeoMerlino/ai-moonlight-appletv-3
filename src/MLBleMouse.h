@@ -25,6 +25,7 @@ typedef NS_ENUM(NSInteger, MLBleStatusKind) {
 - (void)stopPairingMode;
 - (void)rescan;
 - (void)pairDeviceWithIdentifier:(NSString *)identifier;
+- (BOOL)forgetDeviceWithIdentifier:(NSString *)identifier;
 @end
 
 // Creates the process-wide CBCentralManager and registers the programmatic

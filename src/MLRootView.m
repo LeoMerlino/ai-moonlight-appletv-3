@@ -74,6 +74,7 @@
 - (void)showBlePairing;
 - (void)closeBlePairing;
 - (void)updateBlePairing;
+- (void)cancelBleForgetConfirmation;
 - (void)updateMouseTimer;
 - (void)mouseTick:(NSTimer *)timer;
 - (void)showStreamHint:(NSString *)text seconds:(double)sec;
@@ -139,6 +140,8 @@ static BOOL ml_action_is_play(int action) {
     NSInteger _bleSelected;
     BOOL _bleOpen;
     int _bleCloseGen;
+    NSString *_bleForgetConfirmID;
+    int _bleForgetConfirmGen;
 
     // Streaming input modes.
     BOOL _mouseMode;
@@ -216,6 +219,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
     [_bleNameLabels release];
     [_bleDetailLabels release];
     [_bleDevices release];
+    [_bleForgetConfirmID release];
     if ([MLBlePairingManager shared].delegate == self) {
         [MLBlePairingManager shared].delegate = nil;
     }
@@ -452,7 +456,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 
     UILabel *bleTitle = [[UILabel alloc] initWithFrame:CGRectMake(0, 16 * s, w, 50 * s)];
     bleTitle.backgroundColor = [UIColor clearColor];
-    bleTitle.text = @"PAIR BLUETOOTH MOUSE";
+    bleTitle.text = @"BLUETOOTH DEVICES";
     bleTitle.textColor = [UIColor colorWithRed:0.65 green:0.80 blue:1.0 alpha:1];
     bleTitle.font = ml_font(28 * s, YES);
     bleTitle.textAlignment = NSTextAlignmentCenter;
@@ -511,7 +515,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 
     _bleHintLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, h - 52 * s, w, 52 * s)];
     _bleHintLabel.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
-    _bleHintLabel.text = @"Up/Down: choose   -   Select: pair   -   Play: rescan   -   Menu: back";
+    _bleHintLabel.text = @"Up/Down: choose   -   Select: pair/connect   -   Left: forget   -   Play: rescan   -   Menu: back";
     _bleHintLabel.textColor = [UIColor colorWithRed:0.78 green:0.84 blue:0.92 alpha:1];
     _bleHintLabel.font = ml_font(17 * s, NO);
     _bleHintLabel.textAlignment = NSTextAlignmentCenter;
@@ -840,13 +844,14 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 - (void)showBlePairing {
     _bleOpen = YES;
     _bleSelected = 0;
+    [self cancelBleForgetConfirmation];
     _bleCloseGen++;
     [_bleDevices release];
     _bleDevices = nil;
     _bleView.hidden = NO;
     _bleStatusLabel.text = @"Starting Bluetooth scan...";
     _bleStatusLabel.textColor = [UIColor whiteColor];
-    _bleHintLabel.text = @"Up/Down: choose   -   Select: pair   -   Play: rescan   -   Menu: back";
+    _bleHintLabel.text = @"Up/Down: choose   -   Select: pair/connect   -   Left: forget   -   Play: rescan   -   Menu: back";
     [self updateBlePairing];
     MLBlePairingManager *mgr = [MLBlePairingManager shared];
     mgr.delegate = self;
@@ -854,8 +859,15 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
     ml_log(@"ui: bluetooth pairing opened");
 }
 
+- (void)cancelBleForgetConfirmation {
+    _bleForgetConfirmGen++;
+    [_bleForgetConfirmID release];
+    _bleForgetConfirmID = nil;
+}
+
 - (void)closeBlePairing {
     BOOL wasOpen = _bleOpen;
+    [self cancelBleForgetConfirmation];
     _bleOpen = NO;
     _bleCloseGen++;
     _bleView.hidden = YES;
@@ -1233,22 +1245,56 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
         }
         NSInteger count = (NSInteger)_bleDevices.count;
         if (isUp) {
+            [self cancelBleForgetConfirmation];
             if (_bleSelected > 0) {
                 _bleSelected--;
                 [self updateBlePairing];
             }
         } else if (isDown) {
+            [self cancelBleForgetConfirmation];
             if (_bleSelected + 1 < count) {
                 _bleSelected++;
                 [self updateBlePairing];
             }
-        } else if (isSelect) {
+        } else if (isLeft) {
             if (count > 0 && _bleSelected < count) {
                 NSDictionary *d = _bleDevices[(NSUInteger)_bleSelected];
-                ml_log(@"ui: pair mouse selected '%@' id=%@", d[@"name"], d[@"id"]);
+                NSString *ident = d[@"id"] ?: @"";
+                NSString *name = d[@"name"] ?: @"device";
+                if (![d[@"paired"] boolValue]) {
+                    [self cancelBleForgetConfirmation];
+                    [self blePairingStatusText:@"This device is not paired; Select to pair/connect."
+                                          kind:MLBleStatusInfo];
+                } else if ([_bleForgetConfirmID isEqualToString:ident]) {
+                    ml_log(@"ui: forgetting paired device '%@' id=%@", name, ident);
+                    [self cancelBleForgetConfirmation];
+                    [[MLBlePairingManager shared] forgetDeviceWithIdentifier:ident];
+                } else {
+                    [self cancelBleForgetConfirmation];
+                    _bleForgetConfirmID = [ident copy];
+                    int gen = ++_bleForgetConfirmGen;
+                    [self blePairingStatusText:[NSString stringWithFormat:
+                        @"Press Left again within 5 seconds to forget:\\n%@", name]
+                        kind:MLBleStatusInfo];
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)),
+                                   dispatch_get_main_queue(), ^{
+                        if (!self->_bleOpen || self->_bleForgetConfirmGen != gen) return;
+                        [self cancelBleForgetConfirmation];
+                        self->_bleStatusLabel.text = @"Forget cancelled. Select a device to pair/connect.";
+                    });
+                }
+            }
+        } else if (isRight) {
+            [self cancelBleForgetConfirmation];
+        } else if (isSelect) {
+            [self cancelBleForgetConfirmation];
+            if (count > 0 && _bleSelected < count) {
+                NSDictionary *d = _bleDevices[(NSUInteger)_bleSelected];
+                ml_log(@"ui: pair/connect selected '%@' id=%@", d[@"name"], d[@"id"]);
                 [[MLBlePairingManager shared] pairDeviceWithIdentifier:d[@"id"]];
             }
         } else if (isPlay) {
+            [self cancelBleForgetConfirmation];
             ml_log(@"ui: bluetooth pairing rescan");
             _bleSelected = 0;
             [[MLBlePairingManager shared] rescan];

@@ -1,6 +1,26 @@
+# DISCLAIMER
+I did **not** make this. Not one bit of it is my code. This is a slop project.
+
+---
+
 # Moonlight for Apple TV 3 — test release
 
 This is a **jailbreak-only test build**, not an App Store app. It targets Apple TV 3,2 (`J33iAP`) on Apple TV software/iOS 8.4.4 (12H1006). Other Apple TV models and firmware versions are untested.
+
+## Features
+
+* Bluetooth keyboard and mouse pairing (in the app)
+* h264 hardware decoding only
+* Pairing with hostname/IP and code
+
+### Requirements and effects
+
+- The Apple TV must be jailbroken, reachable over SSH as `root`, and have MobileSubstrate installed. The target must have `/Applications/AppleTV.app/Appliances` and `/Library/MobileSubstrate/DynamicLibraries`.
+- Exit Moonlight before installing/upgrading. The installer replaces `/Applications/MoonlightTest.frappliance`, creates its AppleTV appliance symlink, and installs `atvblefix.dylib` plus its filter plist under `/Library/MobileSubstrate/DynamicLibraries`.
+- Reboot the Apple TV after installation so BTServer loads the BLE scanning fix, then open Moonlight from the Apple TV menu.
+- The app stores its host, client identity, and pinned server certificate in `/var/mobile/Media/moonlight/`. Pair it with a compatible GameStream/Sunshine host from the UI.
+
+The installer does not jailbreak the device, change its firmware, configure SSH, or reboot automatically. Review `install.sh` before running it: it writes to `/Applications` and `/Library` on the Apple TV.
 
 ## Install a published release
 
@@ -12,16 +32,12 @@ chmod +x install.sh
 ./install.sh root@APPLE_TV_IP
 ```
 
-If you already have an SSH alias named `tv`, use `./install.sh tv`. The script downloads the latest release package and installs both the `.frappliance` and the BLE scanning fix.
+## Usage
 
-### Requirements and effects
-
-- The Apple TV must be jailbroken, reachable over SSH as `root`, and have MobileSubstrate installed. The target must have `/Applications/AppleTV.app/Appliances` and `/Library/MobileSubstrate/DynamicLibraries`.
-- Exit Moonlight before installing/upgrading. The installer replaces `/Applications/MoonlightTest.frappliance`, creates its AppleTV appliance symlink, and installs `atvblefix.dylib` plus its filter plist under `/Library/MobileSubstrate/DynamicLibraries`.
-- Reboot the Apple TV after installation so BTServer loads the BLE scanning fix, then open Moonlight from the Apple TV menu.
-- The app stores its host, client identity, and pinned server certificate in `/var/mobile/Media/moonlight/`. Pair it with a compatible GameStream/Sunshine host from the UI.
-
-The installer does not jailbreak the device, change its firmware, configure SSH, or reboot automatically. Review `install.sh` before running it: it writes to `/Applications` and `/Library` on the Apple TV.
+1. Run the app and connect to the computer running sunshine
+2. Pair with keyboard and mouse (or don't) using the bluetooth devices option
+3. Start streaming
+4. Exit the stream by holding menu for 3s or pressing Ctrl + Alt + Shift + Q
 
 ## Jailbreak compatibility
 

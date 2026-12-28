@@ -8,8 +8,10 @@
 	<string>com.apple.frontrow.appliance.moonlighttest</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleDisplayName</key>
+	<string>Moonlight</string>
 	<key>CFBundleName</key>
-	<string>MoonlightTest</string>
+	<string>Moonlight</string>
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleSignature</key>
@@ -18,8 +20,10 @@
 	<array>
 		<string>iPhoneOS</string>
 	</array>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.1</string>
 	<key>CFBundleVersion</key>
-	<string>0.1</string>
+	<string>0.1.1</string>
 	<key>DTCompiler</key>
 	<string>4.2</string>
 	<key>DTPlatformBuild</key>
@@ -39,7 +43,7 @@
 	<key>FRApplianceDataSourceType</key>
 	<string>All</string>
 	<key>FRApplianceName</key>
-	<string>Moonlight Test</string>
+	<string>Moonlight</string>
 	<key>FRAppliancePreferedOrderValue</key>
 	<integer>1</integer>
 	<key>FRHideIfNoCategories</key>

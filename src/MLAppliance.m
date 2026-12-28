@@ -1,4 +1,4 @@
-// MLAppliance.m -- registers "MoonlightTest" as an Apple TV 3 main-menu
+// MLAppliance.m -- registers "Moonlight" as an Apple TV 3 main-menu
 // appliance (BackRow classes are resolved at runtime; beigelist loads the
 // .frappliance bundle). Same technique as Jellyfin/BHJ ATV3 appliance glue.
 #import <Foundation/Foundation.h>
@@ -61,7 +61,10 @@ static NSDictionary *ml_bundle_info(void) {
     return [[NSBundle bundleForClass:[MLTopShelfController class]] infoDictionary];
 }
 static id MLInfo_key(id self, SEL _cmd)  { return [ml_bundle_info() objectForKey:(NSString *)kCFBundleIdentifierKey]; }
-static id MLInfo_name(id self, SEL _cmd) { return [ml_bundle_info() objectForKey:(NSString *)kCFBundleNameKey]; }
+static id MLInfo_name(id self, SEL _cmd) {
+    NSDictionary *info = ml_bundle_info();
+    return [info objectForKey:@"CFBundleDisplayName"] ?: [info objectForKey:(NSString *)kCFBundleNameKey];
+}
 static id MLInfo_strings(id self, SEL _cmd) { return @"moonlight"; }
 
 // ---- MLAppliance : BRBaseAppliance -------------------------------------------------------
@@ -70,7 +73,7 @@ static id (*MLApp_init_orig)(id, SEL);
 
 static void ml_app_setup(id self) {
     [self setTopShelfController:[[[MLTopShelfController alloc] init] autorelease]];
-    id cat = [BRApplianceCategoryCls categoryWithName:@"Moonlight Test" identifier:ML_CATEGORY_ID preferredOrder:0];
+    id cat = [BRApplianceCategoryCls categoryWithName:@"Moonlight" identifier:ML_CATEGORY_ID preferredOrder:0];
     [self setApplianceCategories:@[cat]];
     ml_log(@"appliance created");
 }

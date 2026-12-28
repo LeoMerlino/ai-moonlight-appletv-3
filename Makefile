@@ -28,7 +28,7 @@ BIN     := $(BUNDLE)/MoonlightTest
 BLEFIX  := build/atvblefix.dylib
 RELEASE_DIR := build/release/package
 RELEASE_TAR := build/release/moonlight-appletv3.tar.gz
-RELEASE_VERSION ?= 0.1.0
+RELEASE_VERSION ?= 0.1.1
 SRCS    := $(wildcard src/*.m)
 OBJS    := $(SRCS:src/%.m=build/obj/%.o)
 
@@ -52,11 +52,11 @@ $(BLEFIX): tools/atvblefix.m
 		-framework Foundation -lobjc $< -o $@
 	ldid -S $@
 
-$(RELEASE_TAR): $(BIN) $(BLEFIX) install.sh README_INSTALL.md resources/atvblefix.plist
+$(RELEASE_TAR): $(BIN) $(BLEFIX) install.sh README.md resources/atvblefix.plist
 	rm -rf $(RELEASE_DIR)
 	mkdir -p $(RELEASE_DIR)
 	cp -R $(BUNDLE) $(RELEASE_DIR)/
-	cp $(BLEFIX) resources/atvblefix.plist install.sh README_INSTALL.md $(RELEASE_DIR)/
+	cp $(BLEFIX) resources/atvblefix.plist install.sh README.md $(RELEASE_DIR)/
 	printf '%s\n' '$(RELEASE_VERSION)' > $(RELEASE_DIR)/VERSION
 	mkdir -p $(dir $@)
 	tar -czf $@ -C $(RELEASE_DIR) .

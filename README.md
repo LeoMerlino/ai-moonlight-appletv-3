@@ -23,6 +23,10 @@ If you already have an SSH alias named `tv`, use `./install.sh tv`. The script d
 
 The installer does not jailbreak the device, change its firmware, configure SSH, or reboot automatically. Review `install.sh` before running it: it writes to `/Applications` and `/Library` on the Apple TV.
 
+## Jailbreak compatibility
+
+The app is independent of the jailbreak tool. The original [Blackb0x](https://github.com/NSSpiral/Blackb0x) lists Apple TV 3,2 on 8.4.x as supported, so it should work if the resulting TV is on the target firmware and has working root SSH and MobileSubstrate. **Blackb0x-- is not required.** The installer checks for the expected system paths, but it does not install or repair SSH or MobileSubstrate; install those first if the jailbreak did not provide them. Only Apple TV 3,2 on 8.4.4 has been tested with this app.
+
 ## Build a release package yourself
 
 The build host needs the project's ARMv7 iOS toolchain, patched iOS 9.3 SDK, `ldid`, and the vendored dependency artifacts. In particular, the Makefile expects the Theos toolchain and SDK under `~/theos`.

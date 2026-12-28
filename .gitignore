@@ -1,0 +1,13 @@
+/build/
+/tmp/
+.DS_Store
+/third_party/src/openssl-1.1.1w/*
+!/third_party/src/openssl-1.1.1w/include/
+!/third_party/src/openssl-1.1.1w/include/**
+!/third_party/src/openssl-1.1.1w/libssl.a
+!/third_party/src/openssl-1.1.1w/libcrypto.a
+/third_party/src/expat-2.5.0.tar.gz
+/third_party/src/openssl-1.1.1w.tar.gz
+/third_party/src/expat-2.5.0/*
+!/third_party/src/expat-2.5.0/lib/
+!/third_party/src/expat-2.5.0/lib/**

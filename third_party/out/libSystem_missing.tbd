@@ -1,0 +1,11 @@
+---
+archs:                 [ armv7, armv7s, arm64 ]
+platform:              ios
+install-name:          /usr/lib/libSystem.B.dylib
+current-version:       1226.10.1
+compatibility-version: 1
+exports:
+  - archs:              [ armv7, armv7s, arm64 ]
+    symbols:            [ _memchr, _memcmp, _memcpy, _memmove, _memset,
+                          _memset_pattern16, _strchr, _strcmp, _strncmp ]
+...

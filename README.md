@@ -7,9 +7,10 @@ I did **not** make this. Not one bit of it is my code. This is a slop project.
 
 This is a **jailbreak-only test build**, not an App Store app. It targets Apple TV 3,2 (`J33iAP`) on Apple TV software/iOS 8.4.4 (12H1006). Other Apple TV models and firmware versions are untested.
 
-## Features
+## Info
 
 * Bluetooth keyboard and mouse pairing (in the app)
+* Game controllers **don't work** (see docs/CONTROLLER_SUPPORT.md if you want to help)
 * h264 hardware decoding only
 * Pairing with hostname/IP and code
 

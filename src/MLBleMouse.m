@@ -313,6 +313,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
               [addr length] >= 5
               ? [addr substringFromIndex:[addr length] - 5] : addr];
     }
+    row[@"address"] = addr;
     row[@"name"] = nm;
     row[@"hid"] = @YES;
     row[@"rssi"] = @127;

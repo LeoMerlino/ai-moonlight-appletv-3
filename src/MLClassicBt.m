@@ -297,7 +297,10 @@ static id ml_extract_device(NSNotification *n) {
 - (void)startPairingDevice:(NSDictionary *)device {
     if (![self attach]) return;
     NSString *addr = [device objectForKey:@"address"];
-    if (!addr.length) return;
+    if (!addr.length) {
+        ml_log(@"bt: pairing refused: selected row has no address (%@)", device);
+        return;
+    }
     id dev = [self deviceForAddress:addr];
     if (!dev) {
         ml_log(@"bt: no cached device object for %s", [addr UTF8String]);

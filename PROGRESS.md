@@ -200,9 +200,11 @@ same remote-action pipeline as the physical remote.
   reappear on rescan; the connected-HID seeding query has been changed to request
   service `1812`. Classic scan calls now pass their C boolean/uint arguments with
   the correct ABI rather than passing `NSNumber` object pointers. The TV has not
-  yet received this latest host build. Still needs testing with the Apple mouse
-  deliberately put into pairing mode; avoid using the legacy `pair` dev command
-  (it means Select and can launch the selected streaming app).
+  yet received this latest host build. The Apple mouse was discovered, but
+  selection timed out because the classic row did not carry its Bluetooth
+  address into the pairing request; that row-data bug is now fixed. Still needs
+  a retry with the mouse deliberately in pairing mode. Avoid the legacy `pair`
+  dev command (it means Select and can launch the selected streaming app).
 - **Remote streaming input / exit**: while streaming, all Apple TV remote
   actions are consumed and ignored except **hold Menu for 3 seconds**, which
   disconnects cleanly. Physical remote Menu presses arrive as action 1 and/or

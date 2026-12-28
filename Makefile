@@ -28,7 +28,7 @@ BIN     := $(BUNDLE)/MoonlightTest
 BLEFIX  := build/atvblefix.dylib
 RELEASE_DIR := build/release/package
 RELEASE_TAR := build/release/moonlight-appletv3.tar.gz
-RELEASE_VERSION ?= 0.1.1
+RELEASE_VERSION ?= 0.1.2
 SRCS    := $(wildcard src/*.m)
 OBJS    := $(SRCS:src/%.m=build/obj/%.o)
 
@@ -38,12 +38,15 @@ build/obj/%.o: src/%.m $(wildcard src/*.h)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BIN): $(OBJS) Info.plist
+$(BIN): $(OBJS) Info.plist resources/AppIcon.png resources/TopRowIcon.png resources/English.lproj/InfoPlist.strings
 	@mkdir -p $(BUNDLE)
 	-$(CC) $(LDFLAGS) $(OBJS) $(STATIC_LIBS) -lz -lm -o $@ 2> build/link.log
 	@grep -v 'liblaunch' build/link.log | grep -v 'invalid debug info\|^!dbg\|^!.* = \|^void \|^i32 \|^  br \|^ld: warning: ignoring' || true
 	@test -f $@
 	cp Info.plist $(BUNDLE)/
+	cp resources/AppIcon.png resources/TopRowIcon.png $(BUNDLE)/
+	mkdir -p $(BUNDLE)/English.lproj
+	cp resources/English.lproj/InfoPlist.strings $(BUNDLE)/English.lproj/
 	ldid -S $@
 
 $(BLEFIX): tools/atvblefix.m

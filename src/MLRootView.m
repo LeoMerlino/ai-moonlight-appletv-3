@@ -1274,7 +1274,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
                     _bleForgetConfirmID = [ident copy];
                     int gen = ++_bleForgetConfirmGen;
                     [self blePairingStatusText:[NSString stringWithFormat:
-                        @"Press Left again within 5 seconds to forget:\\n%@", name]
+                        @"Press Left again within 5 seconds to forget:\n%@", name]
                         kind:MLBleStatusInfo];
                     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)),
                                    dispatch_get_main_queue(), ^{

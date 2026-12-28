@@ -189,9 +189,10 @@ same remote-action pipeline as the physical remote.
   the Bluetooth device overlay. Up/Down selects a row, Select pairs/connects,
   Play rescans, Menu returns, and Left twice (within five seconds) confirms Forget.
   Forget uses the TV's `BluetoothManager unpairDevice:` API for classic devices
-  and `CBPairingAgent unpairPeer:` for BLE; the new action is deployed but still
-  needs hardware testing. The list includes named/classic HID devices, BLE HID
-  devices, bonded BLE devices that are currently connected, and paired classic devices.
+  and `CBPairingAgent unpairPeer:` for BLE. BLE Forget is hardware-verified: the
+  Xbox controller was successfully unpaired; classic Forget still needs testing.
+  The list includes named/classic HID devices, BLE HID devices, bonded BLE devices
+  that are currently connected, and paired classic devices.
 - **BLE mouse pairing**: the Razer Basilisk X HyperSpeed is bonded and its mouse
   movement/clicks/scroll reach the stream through the system HID path. The connected
   HID seeding query requests service `1812`, so the bonded Basilisk remains listed
@@ -202,12 +203,14 @@ same remote-action pipeline as the physical remote.
   appear in the list; the Apple mouse successfully paired after fixing its row to
   retain the device Bluetooth address. Avoid the legacy `pair` dev command: it
   means Select and can launch the selected streaming app.
-- **Gamepad input (experimental, not hardware-verified)**: Apple TV 3's iOS 8.4
-  image does not contain `GameController.framework`, so input is being mapped from
-  system IOHID button/translation/rotation events directly to Moonlight's controller
-  events. This currently targets one standard Xbox-style HID controller, with
-  generic buttons and stick axes. The Xbox One S is the test device; button/axis
-  numbering and event availability still need confirmation on the TV.
+- **Gamepad input (not working yet)**: the TV does not contain
+  `GameController.framework`, and the experimental system IOHID button/axis path
+  produced no controller events for the Xbox One S. Its BLE connection exposes a
+  Microsoft-specific GATT service rather than a standard HID Report Map/Input
+  Report characteristic. Supporting it would require reverse-engineering that
+  protocol or a usable system HID event source. Menu navigation via controller is
+  therefore also blocked; it should be straightforward only after button events
+  are available.
 - **Remote streaming input / exit**: while streaming, all Apple TV remote
   actions are consumed and ignored except **hold Menu for 3 seconds**, which
   disconnects cleanly. Physical remote Menu presses arrive as action 1 and/or

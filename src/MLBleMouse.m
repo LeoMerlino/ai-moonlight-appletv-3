@@ -31,12 +31,19 @@ static BOOL ml_bt_keep_classic(NSDictionary *d) {
     BOOL namedHID = [nm rangeOfString:@"mouse"].location != NSNotFound ||
                     [nm rangeOfString:@"trackpad"].location != NSNotFound ||
                     [nm rangeOfString:@"keyboard"].location != NSNotFound ||
-                    [nm rangeOfString:@"pointing"].location != NSNotFound;
+                    [nm rangeOfString:@"pointing"].location != NSNotFound ||
+                    [nm rangeOfString:@"xbox"].location != NSNotFound ||
+                    [nm rangeOfString:@"controller"].location != NSNotFound ||
+                    [nm rangeOfString:@"gamepad"].location != NSNotFound ||
+                    [nm rangeOfString:@"joystick"].location != NSNotFound ||
+                    [nm rangeOfString:@"dualshock"].location != NSNotFound ||
+                    [nm rangeOfString:@"playstation"].location != NSNotFound;
     [nm release];
     // CoD major 5 is peripheral; the top two minor-class bits identify
     // keyboard/pointing devices (keyboard 0x40, pointing 0x80, combo 0xc0).
     BOOL peripheralHID = (major == 5 && (minor & 0xc0) != 0);
-    return namedHID || peripheralHID;
+    BOOL peripheralGamepad = (major == 5 && (minor & 0x30) == 0x20);
+    return namedHID || peripheralHID || peripheralGamepad;
 }
 
 @implementation MLBlePairingManager {
@@ -353,7 +360,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         [self notifyStatus:@"Waiting for Bluetooth (LE)" kind:MLBleStatusInfo];
         return;
     }
-    [self notifyStatus:@"Scanning for Bluetooth mice...\nPut your mouse in pairing mode (works for classic and LE)."
+    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your mouse or gamepad in pairing mode."
                    kind:MLBleStatusInfo];
     [self startScan];
 }
@@ -390,7 +397,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         [self notifyStatus:@"Waiting for Bluetooth (LE)" kind:MLBleStatusInfo];
         return;
     }
-    [self notifyStatus:@"Scanning for Bluetooth mice...\nPut your mouse in pairing mode (works for classic and LE)."
+    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your mouse or gamepad in pairing mode."
                    kind:MLBleStatusInfo];
     [self startScan];
 }
@@ -422,7 +429,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         [self markTargetPaired:YES];
         ml_log(@"bt: '%s' already bound and connected",
                [(_targetName ?: @"Device") UTF8String]);
-        [self notifyStatus:[NSString stringWithFormat:@"%@ is already paired - mouse input works.",
+        [self notifyStatus:[NSString stringWithFormat:@"%@ is already paired and connected.",
                                      _targetName ?: @"Device"]
                         kind:MLBleStatusSuccess];
         return;
@@ -441,7 +448,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         _targetName = [dev[@"name"] copy];
         [self markTargetPaired:YES];
         ml_log(@"bt: %s already paired and linked", [identifier UTF8String]);
-        [self notifyStatus:[NSString stringWithFormat:@"%@ is already paired - mouse input works.",
+        [self notifyStatus:[NSString stringWithFormat:@"%@ is already paired and connected.",
                                      (_targetName ?: @"Device")]
                         kind:MLBleStatusSuccess];
         return;
@@ -585,7 +592,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         if (_pairingMode) {
             if (!_connecting && !_pairDone) {
                 if (!_scanning) {
-                    [self notifyStatus:@"Scanning for Bluetooth mice... Put your mouse in pairing mode."
+                    [self notifyStatus:@"Scanning for Bluetooth devices... Put your mouse or gamepad in pairing mode."
                                    kind:MLBleStatusInfo];
                 }
                 [self startScan];
@@ -652,7 +659,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
     if (displayName.length == 0) {
         // Unnamed HID peripheral: give it a stable short label.
         NSString *tail = [ident length] >= 4 ? [ident substringFromIndex:[ident length] - 4] : ident;
-        displayName = [NSString stringWithFormat:@"HID Mouse %@", tail];
+        displayName = [NSString stringWithFormat:@"HID Device %@", tail];
     }
     d[@"name"] = displayName;
     d[@"hid"] = @(hid);
@@ -896,7 +903,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
     ml_log(@"bt: pairing succeeded '%s' (target=%d)", [(nm ?: @"") UTF8String], (int)isTarget);
     [self startScan]; // resume the LE part of the list; classic scan stays on
     if (isTarget) {
-        [self notifyStatus:[NSString stringWithFormat:@"Paired with %@ - mouse input works now.", nm]
+        [self notifyStatus:[NSString stringWithFormat:@"Paired with %@.", nm]
                         kind:MLBleStatusSuccess];
     } else {
         [self notifyStatus:[NSString stringWithFormat:@"%@ paired on its own (unrequested).", nm]

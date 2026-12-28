@@ -467,7 +467,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
     _bleStatusLabel.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
     _bleStatusLabel.layer.cornerRadius = 8 * s;
     _bleStatusLabel.clipsToBounds = YES;
-    _bleStatusLabel.text = @"Put your mouse in pairing mode...";
+    _bleStatusLabel.text = @"Put a Bluetooth mouse or gamepad in pairing mode...";
     _bleStatusLabel.textColor = [UIColor whiteColor];
     _bleStatusLabel.font = ml_font(21 * s, NO);
     _bleStatusLabel.textAlignment = NSTextAlignmentCenter;
@@ -610,8 +610,8 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 
 - (NSInteger)itemCount {
     NSInteger appCount = _paired ? (NSInteger)_apps.count : 0;
-    // When paired: apps + Host + Pair Mouse + Settings.
-    // When unpaired: Pair host + Host + Pair Mouse + Settings.
+    // When paired: apps + Host + Bluetooth Devices + Settings.
+    // When unpaired: Pair host + Host + Bluetooth Devices + Settings.
     return appCount + (_paired ? 3 : 4);
 }
 
@@ -648,7 +648,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
                 tileName = @"Change Host";
                 tileIcon = @"H";
             } else if (idx == btIdx) {
-                tileName = @"Pair Mouse";
+                tileName = @"Bluetooth Devices";
                 tileIcon = @"B";
             } else {
                 tileName = @"Settings";
@@ -668,7 +668,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 
     if (!_paired) {
         if (_selected == hostIdx) _hintLabel.text = @"Arrows: move   -   Select: change host   -   Menu: exit";
-        else if (_selected == btIdx) _hintLabel.text = @"Arrows: move   -   Select: pair Bluetooth mouse   -   Menu: exit";
+        else if (_selected == btIdx) _hintLabel.text = @"Arrows: move   -   Select: pair Bluetooth device   -   Menu: exit";
         else if (_selected == settingsIdx) _hintLabel.text = @"Arrows: move   -   Select: open settings   -   Menu: exit";
         else _hintLabel.text = @"Arrows: move   -   Select: pair with host   -   Menu: exit";
     } else if (appCount == 0) {
@@ -676,7 +676,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
     } else if (_selected == hostIdx) {
         _hintLabel.text = @"Arrows: move   -   Select: change host   -   Play: refresh   -   Menu: exit";
     } else if (_selected == btIdx) {
-        _hintLabel.text = @"Arrows: move   -   Select: pair Bluetooth mouse   -   Play: refresh   -   Menu: exit";
+        _hintLabel.text = @"Arrows: move   -   Select: pair Bluetooth device   -   Play: refresh   -   Menu: exit";
     } else if (_selected == settingsIdx) {
         _hintLabel.text = @"Arrows: move   -   Select: open settings   -   Play: refresh   -   Menu: exit";
     } else {

@@ -1,9 +1,9 @@
-// MLInput.m -- capture Bluetooth HID keyboard/mouse events on iOS 8.
+// MLInput.m -- capture Bluetooth HID keyboard/mouse/gamepad events on iOS 8.
 //
-// Apple TV 3 on iOS 8 has no public GCKeyboard/GCMouse API, so we tap the
+// Apple TV 3 on iOS 8 has no usable GameController framework, so we tap the
 // IOHIDEventSystemClient event stream via IOKit private functions resolved
-// dynamically. Keyboard HID usages are translated to Win32 VK codes for
-// LiSendKeyboardEvent(); mouse motion/buttons/scroll go to MLClient.
+// dynamically. Keyboard events, mouse motion/buttons/scroll, and generic HID
+// gamepad button/axis events are translated into Moonlight input events.
 #import "MLInput.h"
 #import "MLLog.h"
 #import "Limelight.h"
@@ -21,15 +21,27 @@ typedef void (*IOHIDEventCallback)(void *target, void *refcon,
                                    IOHIDEventQueueRef queue, IOHIDEventRef event);
 
 // HID event types (IOHIDEventTypes.h)
-#define HID_EVENT_KEYBOARD 3
-#define HID_EVENT_SCROLL   6
-#define HID_EVENT_MOUSE    17
+#define HID_EVENT_BUTTON      ML_INPUT_GAMEPAD_BUTTON
+#define HID_EVENT_KEYBOARD    3
+#define HID_EVENT_TRANSLATION ML_INPUT_GAMEPAD_TRANSLATION
+#define HID_EVENT_ROTATION    ML_INPUT_GAMEPAD_ROTATION
+#define HID_EVENT_SCROLL      6
+#define HID_EVENT_MOUSE       17
 
 // HID event fields = (type << 16) + offset
 #define HID_FIELD_KEY_USAGE_PAGE 0x30000
 #define HID_FIELD_KEY_USAGE      0x30001
 #define HID_FIELD_KEY_DOWN       0x30002
 #define HID_FIELD_KEY_REPEAT     0x30003
+#define HID_FIELD_BUTTON_MASK    0x20000
+#define HID_FIELD_BUTTON_NUMBER  0x20001
+#define HID_FIELD_BUTTON_PRESSURE 0x20003
+#define HID_FIELD_TRANSLATION_X  0x40000
+#define HID_FIELD_TRANSLATION_Y  0x40001
+#define HID_FIELD_TRANSLATION_Z  0x40002
+#define HID_FIELD_ROTATION_X     0x50000
+#define HID_FIELD_ROTATION_Y     0x50001
+#define HID_FIELD_ROTATION_Z     0x50002
 #define HID_FIELD_SCROLL_X       0x60000
 #define HID_FIELD_SCROLL_Y       0x60001
 #define HID_FIELD_SCROLL_PIXELS  0x60003
@@ -50,6 +62,7 @@ static MLInputKeyCallback gKeyCB;
 static MLInputMouseMoveCallback gMoveCB;
 static MLInputMouseButtonCallback gButtonCB;
 static MLInputScrollCallback gScrollCB;
+static MLInputGamepadCallback gGamepadCB;
 
 static IOHIDEventSystemClientRef gClient;
 static IOHIDEventGetType_t gGetType;
@@ -62,6 +75,8 @@ static unsigned char gKeyDown[256];
 static BOOL gLoggedFirstKey = NO;
 static BOOL gLoggedFirstMouse = NO;
 static BOOL gLoggedUnmapped = NO;
+static BOOL gLoggedGamepadButton = NO;
+static BOOL gLoggedGamepadAxis = NO;
 static int gMouseEventsLogged = 0;
 static int gButtonEventsLogged = 0;
 static int gScrollEventsLogged = 0;
@@ -165,7 +180,28 @@ static void ml_hid_callback(void *target, void *refcon, IOHIDEventQueueRef queue
     if (!event || !gGetType || !gGetInt) return;
     int type = gGetType(event);
 
-    if (type == HID_EVENT_KEYBOARD && gKeyCB) {
+    if (gGamepadCB && type == HID_EVENT_BUTTON) {
+        int mask = gGetInt(event, HID_FIELD_BUTTON_MASK);
+        int number = gGetInt(event, HID_FIELD_BUTTON_NUMBER);
+        float pressure = gGetFloat ? (float)gGetFloat(event, HID_FIELD_BUTTON_PRESSURE) : 0.0f;
+        if (!gLoggedGamepadButton) {
+            gLoggedGamepadButton = YES;
+            ml_log(@"hid: gamepad button event mask=0x%x number=%d pressure=%.3f",
+                   mask, number, pressure);
+        }
+        gGamepadCB(type, mask, number, pressure, 0, 0);
+    } else if (gGamepadCB &&
+               (type == HID_EVENT_TRANSLATION || type == HID_EVENT_ROTATION)) {
+        int base = (type == HID_EVENT_TRANSLATION) ? HID_FIELD_TRANSLATION_X : HID_FIELD_ROTATION_X;
+        float x = gGetFloat ? (float)gGetFloat(event, base) : (float)gGetInt(event, base);
+        float y = gGetFloat ? (float)gGetFloat(event, base + 1) : (float)gGetInt(event, base + 1);
+        float z = gGetFloat ? (float)gGetFloat(event, base + 2) : (float)gGetInt(event, base + 2);
+        if (!gLoggedGamepadAxis) {
+            gLoggedGamepadAxis = YES;
+            ml_log(@"hid: gamepad axis event type=%d xyz=%.3f,%.3f,%.3f", type, x, y, z);
+        }
+        gGamepadCB(type, 0, 0, x, y, z);
+    } else if (type == HID_EVENT_KEYBOARD && gKeyCB) {
         int usagePage = gGetInt(event, HID_FIELD_KEY_USAGE_PAGE);
         if (usagePage != 0x07) return; // keyboard page only
         int usage = gGetInt(event, HID_FIELD_KEY_USAGE);
@@ -267,11 +303,13 @@ BOOL MLInputIsEscapeDown(void) {
 void MLInputStart(MLInputKeyCallback keyCB,
                   MLInputMouseMoveCallback moveCB,
                   MLInputMouseButtonCallback buttonCB,
-                  MLInputScrollCallback scrollCB) {
+                  MLInputScrollCallback scrollCB,
+                  MLInputGamepadCallback gamepadCB) {
     gKeyCB = keyCB;
     gMoveCB = moveCB;
     gButtonCB = buttonCB;
     gScrollCB = scrollCB;
+    gGamepadCB = gamepadCB;
     if (gClient) return;
 
     void *h = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY);

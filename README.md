@@ -56,6 +56,8 @@ make release
 
 This creates `build/release/moonlight-appletv3.tar.gz`. Set `RELEASE_VERSION=x.y.z` to change the embedded version string. `make deploy` is the developer shortcut for the configured SSH alias `tv`; use `install.sh` for a basic external install.
 
+Contributor setup, the TV development helper, and the experimental network relay are documented in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Known limitations
 
 - This is an Apple TV 3 / iOS 8 backport and uses private BackRow, Bluetooth, and IOKit APIs.

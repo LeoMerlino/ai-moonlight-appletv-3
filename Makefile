@@ -26,6 +26,7 @@ STATIC_LIBS := third_party/out/libmoonlight-common-c.a \
 BUNDLE  := build/MoonlightTest.frappliance
 BIN     := $(BUNDLE)/MoonlightTest
 BLEFIX  := build/atvblefix.dylib
+UDPBRIDGE := build/udpbridge
 RELEASE_DIR := build/release/package
 RELEASE_TAR := build/release/moonlight-appletv3.tar.gz
 RELEASE_VERSION ?= 0.1.2
@@ -55,6 +56,12 @@ $(BLEFIX): tools/atvblefix.m
 		-framework Foundation -lobjc $< -o $@
 	ldid -S $@
 
+$(UDPBRIDGE): tools/udpbridge.c third_party/out/libSystem_missing.tbd
+	@mkdir -p $(dir $@)
+	$(CC) $(TARGET) -marm -O2 -Wall $< third_party/out/libSystem_missing.tbd -o $@
+
+udpbridge: $(UDPBRIDGE)
+
 $(RELEASE_TAR): $(BIN) $(BLEFIX) install.sh README.md resources/atvblefix.plist
 	rm -rf $(RELEASE_DIR)
 	mkdir -p $(RELEASE_DIR)
@@ -70,10 +77,11 @@ release: $(RELEASE_TAR)
 # symlink like Kodi's (beigelist needs a link, not a directory copy).
 # The TV's scp cannot canonicalize through the /Applications symlink, so stream
 # a tar instead (tar writes through it fine).
+TV_SSH_TARGET ?= tv
 deploy: $(BIN)
-	tar -C build -cf - MoonlightTest.frappliance | ssh tv 'rm -rf /Applications/MoonlightTest.frappliance && tar -xf - -C /Applications && chmod 755 /Applications/MoonlightTest.frappliance/MoonlightTest && ln -sf /Applications/MoonlightTest.frappliance /Applications/AppleTV.app/Appliances/MoonlightTest.frappliance && ls -la /Applications/MoonlightTest.frappliance /Applications/AppleTV.app/Appliances/'
+	tar -C build -cf - MoonlightTest.frappliance | ssh "$(TV_SSH_TARGET)" 'rm -rf /Applications/MoonlightTest.frappliance && tar -xf - -C /Applications && chmod 755 /Applications/MoonlightTest.frappliance/MoonlightTest && ln -sf /Applications/MoonlightTest.frappliance /Applications/AppleTV.app/Appliances/MoonlightTest.frappliance && ls -la /Applications/MoonlightTest.frappliance /Applications/AppleTV.app/Appliances/'
 
 clean:
 	rm -rf build
 
-.PHONY: all deploy release clean
+.PHONY: all deploy release udpbridge clean

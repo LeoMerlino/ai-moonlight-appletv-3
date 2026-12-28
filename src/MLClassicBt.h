@@ -11,18 +11,13 @@
 
 @class MLClassicBt;
 
-// Device dictionaries (all values NSString) carry:
-//   address   "aa:bb:cc:dd:ee:ff" (lowercase)
-//   name      discovered/SDP name, may be empty
-//   major     CoD major class 0..31 (6 = limited rate, 7 = computer...)
-//   minor     4-bit CoD minor class
-//   mm        6-bit CoD class of major (2 = mouse pointing)
-//   type      framework "type" property (phone devices were 12 in tests)
-//   paired    "0"/"1"
-//   connected "0"/"1"
+// Device dictionaries contain string address/name fields, NSNumber class/type
+// values, and NSNumber booleans for paired/connected. The address is lowercase.
+// `major` is the Bluetooth CoD major device class (5 = peripheral); `minor` is
+// BluetoothDevice minorClass (peripheral subclasses include keyboard 0x40 and
+// pointing device 0x80).
 @protocol MLClassicBtDelegate <NSObject>
 @optional
-- (void)classicBtStatus:(NSString *)text;
 - (void)classicBtDiscoveredDevice:(NSDictionary *)device;
 - (void)classicBtDeviceUpdated:(NSDictionary *)device;
 // A numeric PIN found in the pairing notification body (display-PIN flow).

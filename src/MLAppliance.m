@@ -10,7 +10,6 @@
 #import "MLRootView.h"
 
 void ml_legacy_nav_install(void);
-void ml_bt_tweak_install(void);
 void ml_ble_mouse_install(void);
 MLRootView *ml_current_root = nil;
 
@@ -222,7 +221,6 @@ static __attribute__((constructor)) void ml_register(void) {
         objc_registerClassPair(ctl);
 
         ml_log(@"appliance registered");
-        ml_bt_tweak_install();
         ml_ble_mouse_install();
         ml_legacy_nav_install();
     }

@@ -28,11 +28,10 @@ IR-remote keyboard input.
 - `src/MLInput.m` — optional IOHID event-system capture for Bluetooth
   keyboards/mice (private IOKit API resolved via `dlsym`), translating USB HID
   usages to Windows VK codes and mouse deltas/buttons/scroll.
-- `src/MLBleMouse.m` / `src/MLBleMouse.h` — BLE pairing manager for the
-  in-app "Pair Mouse" overlay: scans while the overlay is open, shows
-  named/HID-advertising BLE peripherals, connects, and pairs through the
-  private `CBPairingAgent` API (the app carries
-  `com.apple.BTServer.programmaticPairing`).
+- `src/MLBleMouse.m` / `src/MLBleMouse.h` — Bluetooth device manager for the
+  in-app device overlay: scans while it is open, lists BLE and classic HID
+  devices, pairs through `CBPairingAgent` / `BluetoothManager`, and forgets
+  paired devices through the corresponding private APIs.
 - `src/MLClient.m` — config/identity, HTTP/HTTPS discovery, pairing state
   machine, app list, launch/resume/cancel, streaming worker queue, callbacks.
 - `src/MLHttp.m` — minimal HTTP/HTTPS client over POSIX sockets + static
@@ -48,7 +47,7 @@ IR-remote keyboard input.
   `/var/mobile/Media/ml_cmd.txt`: `open`, `reload`, `shot`, `select`/`pair`,
   `up`, `down`, `left`, `right`, `forward`, `rewind`, `play`, `refresh`,
   `stop`/`menu`. `open` is ignored if a controller is already active.
-- `src/MLLog.m` — thread-safe logging to `/var/mobile/Media/ml_log.txt`.
+- `src/MLLog.m` — timestamped logging to `/var/mobile/Media/ml_log.txt`.
 - `Makefile` — builds `build/MoonlightTest.frappliance` and deploys by
   streaming a tar over SSH to avoid rewriting in place (iOS caches executable
   signatures).
@@ -203,14 +202,13 @@ same remote-action pipeline as the physical remote.
   appear in the list; the Apple mouse successfully paired after fixing its row to
   retain the device Bluetooth address. Avoid the legacy `pair` dev command: it
   means Select and can launch the selected streaming app.
-- **Gamepad input (not working yet)**: the TV does not contain
-  `GameController.framework`, and the experimental system IOHID button/axis path
-  produced no controller events for the Xbox One S. Its BLE connection exposes a
-  Microsoft-specific GATT service rather than a standard HID Report Map/Input
-  Report characteristic. Supporting it would require reverse-engineering that
-  protocol or a usable system HID event source. Menu navigation via controller is
-  therefore also blocked; it should be straightforward only after button events
-  are available.
+- **Gamepad input (not implemented)**: the TV does not contain
+  `GameController.framework`. A system IOHID event experiment produced no gamepad
+  button/axis events for the Xbox One S; its connection exposed a Microsoft-specific
+  GATT service rather than standard HID report characteristics. The experimental
+  event-to-controller mapping was removed because it was unverified and ineffective.
+  See `docs/CONTROLLER_SUPPORT.md` for observed APIs, logs, and a future implementation
+  plan. Controller-driven menu navigation is also not implemented.
 - **Remote streaming input / exit**: while streaming, all Apple TV remote
   actions are consumed and ignored except **hold Menu for 3 seconds**, which
   disconnects cleanly. Physical remote Menu presses arrive as action 1 and/or
@@ -226,15 +224,14 @@ same remote-action pipeline as the physical remote.
 
 - Native mouse/keyboard capture depends on Apple TV 3 Bluetooth HID support
   and pairing a device; only IR remote keys are guaranteed out of the box.
-  Network virtual gamepad (`LiSendControllerEvent`) is not wired yet, though
-  standard BLE HID gamepads are the next plausible extension using the same
-  pairing agent + IOHID/GATT report path.
+  Gamepad input and controller-driven menu navigation are not implemented;
+  consult `docs/CONTROLLER_SUPPORT.md` before attempting the Xbox One S path.
 - No on-screen full keyboard overlay for text entry while streaming; use a
   Bluetooth keyboard or the host's on-screen keyboard via mouse mode.
-- In-app Bluetooth pairing covers BLE peripherals that advertise a name or
-  HID service `1812`; classic-Bluetooth-only mice are not handled by the
-  CoreBluetooth path. Proprietary LE gamepads/mice that require vendor init
-  or passkey entry beyond Just Works may still not pair.
+- In-app Bluetooth pairing covers named BLE peripherals and HID service `1812`
+  devices; classic mice are discovered/paired through `BluetoothManager` rather
+  than CoreBluetooth. Proprietary Bluetooth controllers or peripherals requiring
+  vendor-specific initialization are not guaranteed to work.
 - H.264 only (A5 has no HEVC hardware decode); no adaptive bitrate/quality
   switching; no audio surround modes beyond stereo.
 - Pairing cancellation hides the overlay and invalidates the pending worker

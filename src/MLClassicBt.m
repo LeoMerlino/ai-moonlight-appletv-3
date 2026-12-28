@@ -32,7 +32,6 @@
 
 @implementation MLClassicBt {
     id _manager;               // BluetoothManager sharedInstance (retained)
-    BOOL _observersInstalled;
     NSMutableDictionary *_devs;    // lowercase address -> BluetoothDevice
     NSMutableDictionary *_logged;  // name -> first-seen marker
     NSString *_pairingAddr;        // address of the pairing in progress
@@ -94,7 +93,6 @@ static void ml_call_int_id(id obj, SEL sel, int v, id arg2) {
     }
     _manager = [m retain];
     ml_call_bool(_manager, @selector(setEnabled:), YES);
-    _observersInstalled = YES;
 
     NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
     [nc addObserver:self selector:@selector(nfyDiscovered:) name:N_DISCOVERED object:nil];
@@ -159,8 +157,8 @@ static void ml_call_int_id(id obj, SEL sel, int v, id arg2) {
     [self cacheDevice:dev addr:addr];
     {
         NSString *lmsg = [NSString stringWithFormat:
-                         @"bt: device cod=0x%x major=%u mm=%u minor=0x%x type=%d name='%s' paired=%d connected=%d",
-                         cod, (cod >> 8) & 0x1F, (cod >> 13) & 0x3F, minor, type,
+                         @"bt: device cod=0x%x major=%u minor=0x%x type=%d name='%s' paired=%d connected=%d",
+                         cod, (cod >> 8) & 0x1F, minor, type,
                          [nm UTF8String], (int)paired, (int)conn];
         ml_log_once(_logged, [NSString stringWithFormat:@"dev-%@", addr], lmsg);
     }
@@ -169,7 +167,6 @@ static void ml_call_int_id(id obj, SEL sel, int v, id arg2) {
         @"name": nm,
         @"major": [NSNumber numberWithInt:(int)((cod >> 8) & 0x1F)],
         @"minor": [NSNumber numberWithUnsignedInt:minor],
-        @"mm": [NSNumber numberWithInt:(int)((cod >> 13) & 0x3F)],
         @"cod": [NSNumber numberWithUnsignedLong:cod],
         @"type": [NSNumber numberWithInt:type],
         @"paired": [NSNumber numberWithBool:paired],
@@ -186,8 +183,7 @@ static id ml_extract_device(NSNotification *n) {
     if ([d respondsToSelector:@selector(address)] &&
         [d respondsToSelector:@selector(name)]) return d;
     for (id v in info.allValues) {
-        if ([v isKindOfClass:[NSObject class]] &&
-            [v respondsToSelector:@selector(address)] &&
+        if ([v respondsToSelector:@selector(address)] &&
             [v respondsToSelector:@selector(name)]) return v;
     }
     return nil;

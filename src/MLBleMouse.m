@@ -1,5 +1,5 @@
-// MLBleMouse.m -- CoreBluetooth central support and programmatic pairing
-// agent for BLE HID mice on Apple TV 3 (iOS 8.4).
+// MLBleMouse.m -- BLE/classic Bluetooth device discovery, pairing, and forgetting
+// for the Apple TV 3 (iOS 8.4) device overlay.
 #import <Foundation/Foundation.h>
 #import <CoreBluetooth/CoreBluetooth.h>
 #import "MLBleMouse.h"
@@ -23,7 +23,7 @@
 @interface MLBlePairingManager () <CBCentralManagerDelegate, CBPeripheralDelegate, MLClassicBtDelegate>
 @end
 
-// Which classic (BR/EDR) devices belong in a mouse pairing overlay.
+// Which classic (BR/EDR) devices belong in the Bluetooth device overlay.
 static BOOL ml_bt_keep_classic(NSDictionary *d) {
     int major = [d[@"major"] intValue];
     unsigned minor = [d[@"minor"] unsignedIntValue];
@@ -360,7 +360,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         [self notifyStatus:@"Waiting for Bluetooth (LE)" kind:MLBleStatusInfo];
         return;
     }
-    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your mouse or gamepad in pairing mode."
+    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your device in pairing mode."
                    kind:MLBleStatusInfo];
     [self startScan];
 }
@@ -397,7 +397,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         [self notifyStatus:@"Waiting for Bluetooth (LE)" kind:MLBleStatusInfo];
         return;
     }
-    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your mouse or gamepad in pairing mode."
+    [self notifyStatus:@"Scanning for Bluetooth devices...\nPut your device in pairing mode."
                    kind:MLBleStatusInfo];
     [self startScan];
 }
@@ -592,7 +592,7 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         if (_pairingMode) {
             if (!_connecting && !_pairDone) {
                 if (!_scanning) {
-                    [self notifyStatus:@"Scanning for Bluetooth devices... Put your mouse or gamepad in pairing mode."
+                    [self notifyStatus:@"Scanning for Bluetooth devices... Put your device in pairing mode."
                                    kind:MLBleStatusInfo];
                 }
                 [self startScan];
@@ -818,10 +818,6 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
 
 // ---- MLClassicBtDelegate -------------------------------------------------------
 
-- (void)classicBtStatus:(NSString *)text {
-    ml_log(@"bt: %@", text);
-}
-
 - (void)classicBtDiscoveredDevice:(NSDictionary *)info {
     if (!_pairingMode) return;
     NSString *addr = [info objectForKey:@"address"] ?: @"";
@@ -830,10 +826,10 @@ static BOOL ml_uuid_is_hid(CBUUID *uuid) {
         NSString *key = [NSString stringWithFormat:@"blk:%@", addr];
         if (![_logged objectForKey:key]) {
             [_logged setObject:@YES forKey:key];
-            ml_log(@"bt: ignoring classic device '%s' mm=%d major=%d type=%d cod=0x%x",
+            ml_log(@"bt: ignoring classic device '%s' major=%d minor=0x%x type=%d cod=0x%x",
                    [(cnm ?: @"") UTF8String],
-                   (int)[[info objectForKey:@"mm"] intValue],
                    (int)[[info objectForKey:@"major"] intValue],
+                   (unsigned)[[info objectForKey:@"minor"] unsignedIntValue],
                    (int)[[info objectForKey:@"type"] intValue],
                    (unsigned)[[info objectForKey:@"cod"] unsignedLongValue]);
         }

@@ -1,4 +1,4 @@
-// MLBleMouse.h -- CoreBluetooth LE HID pairing helpers for mice.
+// MLBleMouse.h -- Bluetooth device discovery, pairing, and forgetting helpers.
 #import <Foundation/Foundation.h>
 
 typedef NS_ENUM(NSInteger, MLBleStatusKind) {

@@ -15,7 +15,10 @@ void ml_log(NSString *fmt, ...) {
     struct tm tm;
     localtime_r(&tv.tv_sec, &tm);
     FILE *f = fopen("/var/mobile/Media/ml_log.txt", "a");
-    if (!f) return;
+    if (!f) {
+        [msg release];
+        return;
+    }
     fprintf(f, "%02d:%02d:%02d.%03d %s\n", tm.tm_hour, tm.tm_min, tm.tm_sec,
             (int)(tv.tv_usec / 1000), msg.UTF8String);
     fclose(f);

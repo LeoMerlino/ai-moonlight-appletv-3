@@ -38,7 +38,4 @@
 - (void)sendMouseMoveDX:(int)dx dy:(int)dy;
 - (void)sendMouseButton:(int)button down:(BOOL)down;
 - (void)sendScroll:(int)clicks;
-// Generic Bluetooth HID gamepad input captured by the system HID event tap.
-- (void)sendGamepadEventType:(int)type buttonMask:(int)buttonMask
-                buttonNumber:(int)buttonNumber x:(float)x y:(float)y z:(float)z;
 @end

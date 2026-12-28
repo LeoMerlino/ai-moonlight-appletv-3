@@ -10,7 +10,6 @@
 #include <openssl/rand.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <limits.h>
@@ -202,39 +201,6 @@ static void ml_hid_scroll_cb(int clicks) {
     MLClient *c = gActiveClient;
     if (c) [c sendScroll:clicks];
 }
-static void ml_hid_gamepad_cb(int type, int buttonMask, int buttonNumber,
-                              float x, float y, float z) {
-    MLClient *c = gActiveClient;
-    if (c) [c sendGamepadEventType:type buttonMask:buttonMask
-                      buttonNumber:buttonNumber x:x y:y z:z];
-}
-
-static short ml_gamepad_axis(float value) {
-    float n = value;
-    if (fabsf(n) > 1.5f) {
-        if (n >= 0.0f && n <= 255.0f) n = (n - 127.5f) / 127.5f;
-        else if (fabsf(n) > 4096.0f) n /= 65536.0f;
-        else n /= 32767.0f;
-    }
-    if (n > 1.0f) n = 1.0f;
-    if (n < -1.0f) n = -1.0f;
-    if (fabsf(n) < 0.08f) n = 0.0f;
-    return (short)(n * 32767.0f);
-}
-
-static int ml_gamepad_flags_from_mask(int mask) {
-    static const int buttonFlags[16] = {
-        A_FLAG, B_FLAG, X_FLAG, Y_FLAG, LB_FLAG, RB_FLAG, 0, 0,
-        BACK_FLAG, PLAY_FLAG, LS_CLK_FLAG, RS_CLK_FLAG,
-        UP_FLAG, DOWN_FLAG, LEFT_FLAG, RIGHT_FLAG
-    };
-    int flags = 0;
-    for (int bit = 0; bit < 16; bit++) {
-        if (mask & (1 << bit)) flags |= buttonFlags[bit];
-    }
-    return flags;
-}
-
 @implementation MLClient {
     NSString *_host;
     int _width, _height, _fps, _bitrate;
@@ -263,12 +229,6 @@ static int ml_gamepad_flags_from_mask(int mask) {
     BOOL _stopRequested;
 
     MLVideoRenderer *_videoRenderer;
-
-    int _gamepadButtons;
-    unsigned char _gamepadLeftTrigger;
-    unsigned char _gamepadRightTrigger;
-    short _gamepadAxes[4];
-    BOOL _gamepadRegistered;
 }
 
 @synthesize delegate = _delegate;
@@ -289,8 +249,7 @@ static int ml_gamepad_flags_from_mask(int mask) {
     gActiveClient = self;
 
     LiSetLoggingCallback(ml_mcc_log);
-    MLInputStart(ml_hid_key_cb, ml_hid_move_cb, ml_hid_button_cb, ml_hid_scroll_cb,
-                 ml_hid_gamepad_cb);
+    MLInputStart(ml_hid_key_cb, ml_hid_move_cb, ml_hid_button_cb, ml_hid_scroll_cb);
     [self loadConfig];
     [self loadOrCreateIdentity];
     ml_log(@"client init: host='%@' %dx%d@%d bitrate=%d certs=%s httpsPort=%d",
@@ -1252,24 +1211,14 @@ static int ml_gamepad_flags_from_mask(int mask) {
 
 - (void)performStopCleanupWithReason:(NSString *)reason notify:(BOOL)notify {
     BOOL doStop = NO;
-    BOOL removeGamepad = NO;
     @synchronized(self) {
         doStop = _needsStop;
-        removeGamepad = _gamepadRegistered;
-        _gamepadRegistered = NO;
-        _gamepadButtons = 0;
-        _gamepadLeftTrigger = _gamepadRightTrigger = 0;
-        memset(_gamepadAxes, 0, sizeof(_gamepadAxes));
         _needsStop = NO;
         _streamingActive = NO;
         _connecting = NO;
         _stopRequested = NO;
     }
     if (doStop) {
-        if (removeGamepad) {
-            ml_log(@"input: removing Bluetooth HID gamepad");
-            LiSendMultiControllerEvent(0, 0, 0, 0, 0, 0, 0, 0, 0);
-        }
         ml_log(@"stream: calling LiStopConnection");
         LiStopConnection();
         ml_log(@"stream: LiStopConnection complete");
@@ -1337,59 +1286,6 @@ static int ml_gamepad_flags_from_mask(int mask) {
     int err = LiSendScrollEvent((signed char)clicks);
     if (err != 0) {
         ml_log(@"input: LiSendScrollEvent(%d) failed: %d", clicks, err);
-    }
-}
-
-- (void)sendGamepadEventType:(int)type buttonMask:(int)buttonMask
-                buttonNumber:(int)buttonNumber x:(float)x y:(float)y z:(float)z {
-    (void)z;
-    int buttons = 0;
-    unsigned char leftTrigger = 0, rightTrigger = 0;
-    short leftX = 0, leftY = 0, rightX = 0, rightY = 0;
-    BOOL shouldSend = NO;
-    @synchronized(self) {
-        if (!_streamingActive) return;
-        if (!_gamepadRegistered) {
-            uint32_t supported = A_FLAG | B_FLAG | X_FLAG | Y_FLAG |
-                                 UP_FLAG | DOWN_FLAG | LEFT_FLAG | RIGHT_FLAG |
-                                 LB_FLAG | RB_FLAG | PLAY_FLAG | BACK_FLAG |
-                                 LS_CLK_FLAG | RS_CLK_FLAG;
-            int err = LiSendControllerArrivalEvent(0, 0x0001, LI_CTYPE_XBOX,
-                                                   supported, LI_CCAP_ANALOG_TRIGGERS);
-            if (err != 0) {
-                ml_log(@"input: controller arrival failed: %d", err);
-                return;
-            }
-            _gamepadRegistered = YES;
-            ml_log(@"input: Bluetooth HID gamepad arrived (controller 0)");
-        }
-
-        if (type == ML_INPUT_GAMEPAD_BUTTON) {
-            _gamepadButtons = ml_gamepad_flags_from_mask(buttonMask);
-            _gamepadLeftTrigger = (buttonMask & (1 << 6)) ? 255 : 0;
-            _gamepadRightTrigger = (buttonMask & (1 << 7)) ? 255 : 0;
-        } else if (type == ML_INPUT_GAMEPAD_TRANSLATION) {
-            _gamepadAxes[0] = ml_gamepad_axis(x);
-            _gamepadAxes[1] = ml_gamepad_axis(-y);
-        } else if (type == ML_INPUT_GAMEPAD_ROTATION) {
-            _gamepadAxes[2] = ml_gamepad_axis(x);
-            _gamepadAxes[3] = ml_gamepad_axis(-y);
-        } else {
-            return;
-        }
-        buttons = _gamepadButtons;
-        leftTrigger = _gamepadLeftTrigger;
-        rightTrigger = _gamepadRightTrigger;
-        leftX = _gamepadAxes[0]; leftY = _gamepadAxes[1];
-        rightX = _gamepadAxes[2]; rightY = _gamepadAxes[3];
-        shouldSend = YES;
-    }
-    if (!shouldSend) return;
-    int err = LiSendControllerEvent(buttons, leftTrigger, rightTrigger,
-                                   leftX, leftY, rightX, rightY);
-    if (err != 0) {
-        ml_log(@"input: LiSendControllerEvent(type=%d button=%d mask=0x%x) failed: %d",
-               type, buttonNumber, buttonMask, err);
     }
 }
 

@@ -129,7 +129,7 @@ static BOOL ml_action_is_play(int action) {
     NSInteger _settingsSelected;
     BOOL _settingsEditing;
 
-    // Bluetooth mouse pairing overlay.
+    // Bluetooth device pairing/management overlay.
     UIView *_bleView;
     UILabel *_bleStatusLabel;
     NSMutableArray *_bleRows;
@@ -449,7 +449,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
 
     [self addSubview:_settingsView];
 
-    // Bluetooth mouse pairing overlay.
+    // Bluetooth device pairing/management overlay.
     _bleView = [[UIView alloc] initWithFrame:b];
     _bleView.backgroundColor = [UIColor colorWithRed:0.03 green:0.05 blue:0.10 alpha:0.99];
     _bleView.hidden = YES;
@@ -467,7 +467,7 @@ static UIFont *ml_font(CGFloat size, BOOL bold) {
     _bleStatusLabel.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
     _bleStatusLabel.layer.cornerRadius = 8 * s;
     _bleStatusLabel.clipsToBounds = YES;
-    _bleStatusLabel.text = @"Put a Bluetooth mouse or gamepad in pairing mode...";
+    _bleStatusLabel.text = @"Put a Bluetooth device in pairing mode...";
     _bleStatusLabel.textColor = [UIColor whiteColor];
     _bleStatusLabel.font = ml_font(21 * s, NO);
     _bleStatusLabel.textAlignment = NSTextAlignmentCenter;
